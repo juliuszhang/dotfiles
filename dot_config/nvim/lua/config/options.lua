@@ -88,6 +88,7 @@ vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter" }, {
   callback = function(event)
     if
       vim.bo[event.buf].buftype == ""
+      and vim.api.nvim_buf_get_name(event.buf) ~= ""
       and not vim.bo[event.buf].modified
       and vim.fn.getcmdwintype() == ""
       and vim.fn.mode() == "n"

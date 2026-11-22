@@ -13,3 +13,4 @@ if [[ ! -x "$JAVA_HOME/bin/java" && -x /opt/homebrew/opt/openjdk@25/libexec/open
   export JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home
 fi
 [[ ! -x "$JAVA_HOME/bin/java" ]] || path=("$JAVA_HOME/bin" $path)
+[[ ! -d "$HOME/.local/bin" ]] || path=("$HOME/.local/bin" $path)

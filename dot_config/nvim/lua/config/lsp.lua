@@ -32,6 +32,7 @@ require("conform").setup({
     javascriptreact = { "prettierd" },
     typescript = { "prettierd" },
     typescriptreact = { "prettierd" },
+    vue = { "prettierd" },
     json = { "prettierd" },
     markdown = { "prettierd" },
   },
@@ -143,18 +144,27 @@ vim.lsp.config("lua_ls", {
     end
   end,
 })
--- Mason 安装的 Vue 语言服务器目录；ts_ls 从这里加载 @vue/typescript-plugin。
+-- Mason 安装的 Vue 语言服务器目录；已安装时才让 ts_ls 加载 @vue/typescript-plugin 并接管 vue 文件。
 local vue_language_server_path = vim.fn.stdpath("data")
   .. "/mason/packages/vue-language-server/node_modules/@vue/language-server"
+local has_vue_plugin = vim.uv.fs_stat(vue_language_server_path) ~= nil
+local ts_filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" }
+local ts_plugins = {}
+if has_vue_plugin then
+  ts_filetypes[#ts_filetypes + 1] = "vue"
+  ts_plugins[#ts_plugins + 1] = {
+    name = "@vue/typescript-plugin",
+    location = vue_language_server_path,
+    languages = { "vue" },
+  }
+end
 -- 复用上游 TS 启动逻辑及附加命令，仅覆盖 Vue 支持和现有的项目识别规则。
 vim.lsp.config("ts_ls", {
-  -- javascriptreact 和 typescriptreact 分别是 JSX、TSX 的文件类型名；vue 交给 Vue 插件处理脚本部分。
-  filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
-  -- 加载 Vue 的 TypeScript 插件，让 .ts 文件能识别 import 进来的 .vue 组件。
+  -- javascriptreact 和 typescriptreact 分别是 JSX、TSX 的文件类型名；已装 Vue 插件时一并处理 vue 脚本。
+  filetypes = ts_filetypes,
+  -- 仅在 Vue 插件存在时加载，避免未安装 vue-language-server 时 tsserver 报错。
   init_options = {
-    plugins = {
-      { name = "@vue/typescript-plugin", location = vue_language_server_path, languages = { "vue" } },
-    },
+    plugins = ts_plugins,
   },
   -- 确定项目根目录，通过 on_dir(目录) 告诉 LSP 应在哪个项目启动。
   root_dir = function(bufnr, on_dir)

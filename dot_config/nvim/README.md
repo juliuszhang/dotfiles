@@ -9,7 +9,7 @@
 - `ripgrep` 用于文件和全文搜索。
 - 本机 JDK 使用 Homebrew 安装，通过 zsh 的 `jdk25` alias 切换；`jdklts` 切回 JDK 25 LTS。
 - 默认使用 JDK 25（在 `~/.zshenv` 设置，脚本和 `zsh -c` 中同样生效）；Maven 使用 `JAVA_HOME` 指定的 JDK，`mvn -version` 可检查当前版本。
-- IntelliJ 语言服务自动下载官方服务器包，使用包内 JBR。项目分析优先使用项目指定 JDK；未指定时采用有效的 `JAVA_HOME`，否则尝试 Homebrew JDK 25 / 21。
+- IntelliJ 语言服务自动下载官方服务器包，使用包内 JBR。项目分析优先使用项目指定 JDK；未指定时采用有效的 `JAVA_HOME`，否则尝试 Homebrew JDK 25。
 - Maven 项目需要可用的 `mvn`（可通过 `brew install maven` 安装）或项目提供的 Maven Wrapper；只有服务器自带 JBR 并不足以完成 Maven 导入。用 `mvn -version` 检查其运行 JDK 与项目要求一致。
 - 使用图标时建议选择 Nerd Font 终端字体。
 - Tree-sitter 解析器安装需要对应的编译工具和插件要求的构建依赖。
@@ -83,7 +83,7 @@ Leader 为 **空格**，以下大写字母需要 Shift。
 | `<leader>ds` | 搜索当前文件符号 |
 | `<leader>rn` | 重命名符号 |
 | `<leader>ca` | 代码操作 |
-| `<leader>F` | 格式化当前文件：Lua 用 stylua，JS/TS/JSON/Markdown 用 prettierd，其他回退到语言服务 |
+| `<leader>F` | 格式化当前文件：Lua 用 stylua，JS/TS/Vue/JSON/Markdown 用 prettierd，其他回退到语言服务 |
 | `<leader>i` | 整理 Java import |
 
 语言服务相关快捷键在 LSP 连接当前文件后生效。补全使用 Neovim 原生菜单：默认不选中候选，先用 Ctrl+n / Ctrl+p 选择再按 Enter 确认（未选中时 Enter 照常换行），Ctrl+e 取消；LSP 片段中的 Tab / Shift+Tab 跳转占位符。

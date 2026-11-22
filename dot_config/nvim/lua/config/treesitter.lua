@@ -9,11 +9,13 @@ vim.api.nvim_create_autocmd("FileType", {
   -- 这里填写 Neovim 文件类型名，可能与解析器语言名不同，例如 typescriptreact 对应 tsx。
   pattern = {
     "java",
+    "kotlin",
     "lua",
     "javascript",
     "javascriptreact",
     "typescript",
     "typescriptreact",
+    "vue",
     "json",
     "mermaid",
     "markdown",
@@ -59,10 +61,14 @@ vim.api.nvim_create_user_command("TSInstallConfigured", function()
   -- 这里填写解析器名；tsx 用于 TSX，markdown_inline 处理 Markdown 内联语法。
   require("nvim-treesitter").install({
     "java",
+    "kotlin",
     "lua",
     "javascript",
     "typescript",
     "tsx",
+    "vue",
+    "html",
+    "css",
     "json",
     "mermaid",
     "markdown",
@@ -88,14 +94,14 @@ local function refresh_window_folds()
           end)
         end
       elseif vim.treesitter.highlighter.active[buf] then
-        -- 清除插件留在窗口中的 foldtext，避免切回其他语言时继续调用 LSP。
-        vim.wo[win].foldmethod = "expr"
-        vim.wo[win].foldexpr = "v:lua.vim.treesitter.foldexpr()"
-        vim.wo[win].foldtext = vim.api.nvim_get_option_info2("foldtext", {}).default
+        -- 仅修改目标窗口局部选项，并清除插件留在窗口中的 foldtext，避免切回其他语言时继续调用 LSP。
+        vim.wo[win][0].foldmethod = "expr"
+        vim.wo[win][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+        vim.wo[win][0].foldtext = vim.api.nvim_get_option_info2("foldtext", {}).default
       elseif vim.wo[win].foldexpr == "v:lua.vim.lsp.foldexpr()" then
         -- 没有解析器的普通文本也不能继承上一个 Java 文件的 LSP 折叠。
         for _, option in ipairs({ "foldmethod", "foldexpr", "foldtext" }) do
-          vim.wo[win][option] = vim.api.nvim_get_option_info2(option, {}).default
+          vim.wo[win][0][option] = vim.api.nvim_get_option_info2(option, {}).default
         end
       end
     end

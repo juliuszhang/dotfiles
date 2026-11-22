@@ -1,5 +1,5 @@
+[[ ! -x /opt/homebrew/bin/brew ]] || eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 
-eval "$(/opt/homebrew/bin/brew shellenv zsh)"
-
-# 登录 shell 中 /etc/zprofile 的 path_helper 会把系统目录排到前面，恢复 JDK 优先
+# 登录 shell 中 /etc/zprofile 的 path_helper 会把系统目录排到前面，恢复 JDK 和 ~/.local/bin 优先
 [[ ! -x "$JAVA_HOME/bin/java" ]] || path=("$JAVA_HOME/bin" $path)
+[[ ! -d "$HOME/.local/bin" ]] || path=("$HOME/.local/bin" $path)
