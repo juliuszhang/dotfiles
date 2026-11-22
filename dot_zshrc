@@ -44,5 +44,11 @@ gco() {
   git switch -- "$branch"
 }
 
+# 新开交互式终端且默认位于 $HOME 时，自动进入 ~/Workspace；
+# 保留指定目录打开、继承目录以及子 shell（SHLVL > 1）的原有路径。
+if [[ -o interactive && "$PWD" == "$HOME" && "$SHLVL" -eq 1 && -d "$HOME/Workspace" ]]; then
+  builtin cd -- "$HOME/Workspace"
+fi
+
 # 语法高亮需最后加载，才能包装之前定义的所有 widget
 source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
