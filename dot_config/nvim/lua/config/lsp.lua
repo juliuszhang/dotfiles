@@ -179,6 +179,20 @@ vim.lsp.config("ts_ls", {
 -- Vue 完整复用上游默认配置，包括向 TS 转发请求和等待 TS 连接的重试逻辑。
 -- Mason 已将 bin 加入 PATH；只有命令可用才启用，缺失时可通过 :Mason 安装后重启 Neovim。
 -- Java/Kotlin 由 IntelliJ LSP 管理，不在这里启用其他 Java 服务。
+-- 仅为 Swift 启用 SourceKit。优先沿用指定的工具链，否则使用本机完整 Xcode。
+if vim.fn.executable("xcrun") == 1 then
+  local developer_dir = vim.env.DEVELOPER_DIR
+  if not developer_dir and vim.fn.isdirectory("/Applications/Xcode.app/Contents/Developer") == 1 then
+    developer_dir = "/Applications/Xcode.app/Contents/Developer"
+  end
+  vim.lsp.config("sourcekit", {
+    cmd = { "xcrun", "sourcekit-lsp" },
+    cmd_env = developer_dir and { DEVELOPER_DIR = developer_dir } or nil,
+    filetypes = { "swift" },
+  })
+  vim.lsp.enable("sourcekit")
+end
+
 if vim.fn.executable("lua-language-server") == 1 then
   vim.lsp.enable("lua_ls")
 end

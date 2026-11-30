@@ -1,0 +1,17 @@
+#!/bin/zsh
+# Run one OpenLess Android build command with its project-specific toolchain.
+if (( $# == 0 )); then
+  print -u2 "Usage: openless-env command [argument ...]"
+  exit 2
+fi
+
+export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export NDK_HOME="$ANDROID_HOME/ndk/26.1.10909125"
+export ANDROID_NDK_HOME="$NDK_HOME"
+export PATH="/opt/homebrew/opt/rustup/bin:/opt/homebrew/opt/node@22/bin:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+export OPENLESS_CACHE_ROOT="$HOME/Library/Caches/openless-cache"
+export PATH="$HOME/.local/openless-android-shims:$PATH"
+
+exec "$@"
