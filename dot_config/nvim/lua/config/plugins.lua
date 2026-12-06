@@ -35,12 +35,12 @@ vim.pack.add({
   { src = "https://github.com/ryanoasis/vim-devicons" },
   -- Fugitive：Git 集成；editing.lua 使用它切换 Git blame。
   { src = "https://github.com/tpope/vim-fugitive" },
-  -- plenary：Lua 通用工具库，供 Telescope 等插件使用。
-  { src = "https://github.com/nvim-lua/plenary.nvim" },
-  -- Telescope：文件、文本、符号等模糊搜索；* 是版本范围，不是固定某个版本。
-  { src = "https://github.com/nvim-telescope/telescope.nvim", version = vim.version.range("*") },
+  -- fzf-lua：在浮窗中调用 fzf 搜索文件、文本、符号等；需要系统安装 fzf 和 rg。
+  { src = "https://github.com/ibhagwan/fzf-lua" },
   -- nvim-treesitter：管理语法解析器，这里跟踪 main 分支。
   { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main" },
+  -- 在编辑器内渲染 Markdown 标题、表格和任务列表。
+  { src = "https://github.com/MeanderingProgrammer/render-markdown.nvim" },
   -- nvim-surround：添加、修改、删除括号或引号等包围符，使用 4.x 系列。
   { src = "https://github.com/kylechui/nvim-surround", version = vim.version.range("4.x") },
   -- nvim-autopairs：输入左括号、引号时自动补齐配对符号。

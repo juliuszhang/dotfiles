@@ -26,7 +26,7 @@ function M.setup()
     -- 补全、参数提示、LSP 折叠和文件模板使用插件原生默认能力。
     -- 保留现有 Leader 布局，避免 <leader>ws 与关闭文件的 <leader>w 冲突。
     keymaps = false,
-    -- grr 统一使用 Telescope，避免插件在 on_attach 中覆盖自定义映射。
+    -- grr 统一使用 fzf-lua，避免插件在 on_attach 中覆盖自定义映射。
     references = false,
     -- 统一的回车映射同时支持原生补全和括号内换行，见 config/editing.lua。
     enter_accepts_completion = false,

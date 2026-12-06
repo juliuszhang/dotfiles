@@ -17,12 +17,15 @@ end, { expr = true, replace_keycodes = false, desc = "Accept native completion o
 -- 启用 Flash 跳转，但关闭其 char 模式，保留 f/F/t/T 的原有字符查找行为。
 require("flash").setup({ modes = { char = { enabled = false } } })
 -- 文件和全文搜索包含隐藏配置文件，仍遵循 .gitignore，并排除 Git 内部数据。
-require("telescope").setup({
-  pickers = {
-    find_files = { find_command = { "rg", "--files", "--hidden", "--glob", "!.git", "--color", "never" } },
-    live_grep = { additional_args = { "--hidden", "--glob", "!.git" } },
+-- 文件搜索的默认值已包含隐藏文件并排除 .git；全文搜索在默认 rg 参数上补充同样的规则。
+require("fzf-lua").setup({
+  grep = {
+    hidden = true,
+    rg_opts = '--column --line-number --no-heading --color=always --smart-case --max-columns=4096 -g "!.git" -e',
   },
 })
+-- 代码操作等 vim.ui.select 选择菜单也使用 fzf-lua 浮窗。
+require("fzf-lua").register_ui_select()
 
 -- 从文件确定搜索范围，避免从主目录启动 nvim 后误搜整个主目录。
 -- 优先使用整个 Git 仓库；无 Git 时采用最近的构建标记或文件所在目录。
@@ -45,10 +48,10 @@ end
 
 -- 空格 f f：按文件名查找文件。
 vim.keymap.set("n", "<leader>ff", function()
-  require("telescope.builtin").find_files({ cwd = search_root() })
+  require("fzf-lua").files({ cwd = search_root() })
 end, { desc = "Find project files" })
 -- 大写 F/G 保留按当前工作目录搜索的入口，便于临时跨项目查找。
-vim.keymap.set("n", "<leader>fF", "<cmd>Telescope find_files<cr>", { desc = "Find files in working directory" })
+vim.keymap.set("n", "<leader>fF", "<cmd>FzfLua files<cr>", { desc = "Find files in working directory" })
 -- 空格 a：切换当前 tabpage 的 Git blame，查看每行对应的提交归属。
 vim.keymap.set("n", "<leader>a", function()
   -- 记住操作前所在窗口，关闭 blame 后尽量返回这里。
@@ -78,14 +81,14 @@ vim.keymap.set("n", "<leader>a", function()
 end, { desc = "Toggle Git annotate (blame)" })
 -- 空格 f g：按内容搜索项目文本，live_grep 通常调用外部 rg（ripgrep）。
 vim.keymap.set("n", "<leader>fg", function()
-  require("telescope.builtin").live_grep({ cwd = search_root() })
+  require("fzf-lua").live_grep({ cwd = search_root() })
 end, { desc = "Search project text" })
-vim.keymap.set("n", "<leader>fG", "<cmd>Telescope live_grep<cr>", { desc = "Search text in working directory" })
+vim.keymap.set("n", "<leader>fG", "<cmd>FzfLua live_grep<cr>", { desc = "Search text in working directory" })
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlight" })
 -- 空格 f b：搜索已打开的 buffer。
-vim.keymap.set("n", "<leader>fb", "<cmd>Telescope buffers<cr>", { desc = "Find open buffers" })
+vim.keymap.set("n", "<leader>fb", "<cmd>FzfLua buffers<cr>", { desc = "Find open buffers" })
 -- 空格 f h：搜索 Neovim/插件帮助标签。
-vim.keymap.set("n", "<leader>fh", "<cmd>Telescope help_tags<cr>", { desc = "Search help" })
+vim.keymap.set("n", "<leader>fh", "<cmd>FzfLua helptags<cr>", { desc = "Search help" })
 -- 空格 空格 s：启动 Flash，输入搜索内容后按提示标签跳转；支持选择和操作符组合。
 vim.keymap.set({ "n", "x", "o" }, "<leader><leader>s", function()
   require("flash").jump()

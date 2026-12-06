@@ -6,7 +6,7 @@
 ## 环境
 
 - Neovim 0.12+、Git。
-- `ripgrep` 用于文件和全文搜索。
+- `fzf` 和 `ripgrep` 用于文件、全文和符号搜索（`brew install fzf ripgrep`）。
 - 本机 JDK 使用 Homebrew 安装，通过 zsh 的 `jdk25` alias 切换；`jdklts` 切回 JDK 25 LTS。
 - 默认使用 JDK 25（在 `~/.zshenv` 设置，脚本和 `zsh -c` 中同样生效）；Maven 使用 `JAVA_HOME` 指定的 JDK，`mvn -version` 可检查当前版本。
 - IntelliJ 语言服务自动下载官方服务器包，使用包内 JBR。项目分析优先使用项目指定 JDK；未指定时采用有效的 `JAVA_HOME`，否则尝试 Homebrew JDK 25。
@@ -54,10 +54,10 @@ Mason 将可执行文件加入 PATH，配置仅启用命令已可用的服务器
 - 首次打开项目时，按插件提示阅读并接受服务器协议、选择地区和数据共享选项，再通过 `:IntellijLspLicense` 登录或选择试用。配置不预先接受协议或开启试用。官方标注插件为实验性；每个服务器构建提供 30 天试用，之后需要 IDEA Ultimate 订阅。
 - 用 `:checkhealth intellij-lsp` 检查服务器与授权，`:IntellijLspOutput` 查看导入日志。服务独占约需 2 GB 可用内存，构建导入时需要更多。
 - Java/Kotlin 使用插件自带的补全、参数提示、LSP 折叠、文件模板和格式化；已移除 Blink、friendly-snippets 及先前的 Blink 适配包装。服务器返回的 snippet 补全仍由 `vim.snippet` 展开。
-- `grr` 统一使用 Telescope 查找引用，关闭 IntelliJ 的默认引用映射；`<leader>F` 直接使用 IntelliJ 格式化。`<leader>o/O` 继续用 Telescope，以保留项目符号/全部符号两种搜索范围。
+- `grr` 统一使用 fzf-lua 查找引用，关闭 IntelliJ 的默认引用映射；`<leader>F` 直接使用 IntelliJ 格式化。`<leader>o/O` 使用 fzf-lua，以保留项目符号/全部符号两种搜索范围。
 - `keymaps=false` 保留自定义 Leader 布局，避免 `<leader>ws` 与 `<leader>w` 的前缀冲突。回车统一在 `editing.lua` 中处理：已选中候选时确认，否则照常换行并保留 autopairs 的括号内换行。插件自动补全及参数提示保持开启。
 - Java/Kotlin 服务连接后使用 LSP 折叠，其他语言以及服务不可用时保留 Tree-sitter；Tree-sitter 继续提供语法高亮和缩进。切换文件、分屏或后台连接时按窗口同步折叠来源。
-- Conform 保留用于其他语言的 stylua/prettierd；Telescope 保留文件、全文和符号搜索；Fugitive 保留现有 blame，插件 Git 面板不能等价替代它。Catppuccin 和其他编辑/UI 插件保留。没有 nvim-dap，运行/调试功能仍关闭。
+- Conform 保留用于其他语言的 stylua/prettierd；fzf-lua 负责文件、全文、符号搜索和代码操作选择菜单；Fugitive 保留现有 blame，插件 Git 面板不能等价替代它。Catppuccin 和其他编辑/UI 插件保留。没有 nvim-dap，运行/调试功能仍关闭。
 - `<leader>i` 使用标准 `source.organizeImports` 代码操作；`<leader>o` 过滤 `jar:` / `jrt:` 依赖符号，`<leader>O` 保留全部符号。没有构建文件或 Git 根目录的独立 Java 文件可能无法自动启动此服务。
 
 用 `:checkhealth vim.lsp` 检查配置状态，或用 `:lua =vim.lsp.get_clients({ bufnr = 0 })` 查看当前文件连接的服务。
@@ -123,6 +123,7 @@ Ghostty 真彩色与焦点事件会传递给 Neovim，保留扩展按键协议�
 
 ## 更新记录
 
+- 2026-12-06：用 fzf-lua 替换 Telescope 和 plenary，快捷键保持不变；代码操作选择菜单也改用 fzf-lua 浮窗。
 - 2026-10-29：归档不再加载的 Mermaid 片段，删除重复的多光标映射、空 Tree-sitter 初始化和内置/插件默认设置；K 使用 Neovim 原生悬浮文档映射。
 
 - 2026-09-25：同步导航、LSP 项目识别及重复配置清理，补充搜索和 tmux 体验设置。

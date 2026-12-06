@@ -46,9 +46,9 @@ vim.keymap.set("n", "<leader>F", function()
     require("conform").format()
   end
 end, { desc = "Format current buffer" })
--- 空格 f d：用 Telescope 搜索诊断。
+-- 空格 f d：用 fzf-lua 搜索所有已打开文件的诊断。
 vim.keymap.set("n", "<leader>fd", function()
-  require("telescope.builtin").diagnostics()
+  require("fzf-lua").diagnostics_workspace()
 end, { desc = "Search diagnostics" })
 
 -- 初始化外部工具管理器，可用 :Mason 打开界面；此处不自动安装服务器。
@@ -122,7 +122,7 @@ vim.lsp.config("lua_ls", {
   on_init = function(client)
     if client.root_dir and nvim_config_root(client.root_dir) then
       -- Neovim 的 Lua 运行环境按 LuaJIT 分析；require 按 Neovim 的 lua/ 目录规则严格解析，
-      -- 避免 require("telescope") 被同名文件（如主题的 integrations/telescope.lua）误匹配。
+      -- 避免 require("插件名") 被同名文件（如主题 integrations/ 目录下的同名文件）误匹配。
       client.config.settings.Lua.runtime = {
         version = "LuaJIT",
         path = { "?.lua", "?/init.lua", "lua/?.lua", "lua/?/init.lua" },
@@ -131,7 +131,7 @@ vim.lsp.config("lua_ls", {
       -- 声明 vim 是合法全局变量，避免被报告为未定义。
       client.config.settings.Lua.diagnostics = { globals = { "vim" } }
       -- 把 Neovim 自带运行时、libuv（vim.uv）类型和已加载插件的 lua 目录加入分析库，
-      -- 使 require("telescope") 等插件 API 也有补全、跳转和类型检查。
+      -- 使 require("fzf-lua") 等插件 API 也有补全、跳转和类型检查。
       local library = { vim.env.VIMRUNTIME, "${3rd}/luv/library" }
       for _, plugin in ipairs(vim.pack.get()) do
         if plugin.active and vim.uv.fs_stat(plugin.path .. "/lua") then
@@ -214,23 +214,23 @@ vim.api.nvim_create_autocmd("LspAttach", {
       -- buffer = event.buf 把快捷键限制在此次连接到语言服务的文件内。
       vim.keymap.set("n", key, action, { buffer = event.buf, desc = description })
     end
-    -- gd：查找/跳转到定义，结果由 Telescope 展示。
+    -- gd：查找/跳转到定义；只有一个结果时直接跳转，多个结果由 fzf-lua 展示。
     map("gd", function()
-      require("telescope.builtin").lsp_definitions()
+      require("fzf-lua").lsp_definitions()
     end, "Go to definition")
     -- gD：跳到声明（是否与定义不同，取决于语言和服务器）。
     map("gD", vim.lsp.buf.declaration, "Go to declaration")
     -- gy：跳到变量或表达式所对应的类型定义。
     map("gy", function()
-      require("telescope.builtin").lsp_type_definitions()
+      require("fzf-lua").lsp_typedefs()
     end, "Go to class/type")
-    -- gri：查找实现（覆盖内置 gri 以使用 Telescope，原生 gi 保持不变）；jump_type = never 避免结果只有一项时直接跳走。
+    -- gri：查找实现（覆盖内置 gri 以使用 fzf-lua，原生 gi 保持不变）；jump1 = false 避免结果只有一项时直接跳走。
     map("gri", function()
-      require("telescope.builtin").lsp_implementations({ jump_type = "never" })
+      require("fzf-lua").lsp_implementations({ jump1 = false })
     end, "Go to implementation")
-    -- grr：统一使用 Telescope 查找引用，包括 Java/Kotlin。
+    -- grr：统一使用 fzf-lua 查找引用，包括 Java/Kotlin。
     map("grr", function()
-      require("telescope.builtin").lsp_references()
+      require("fzf-lua").lsp_references()
     end, "Find references")
     -- K 悬浮文档由 Neovim 在服务支持 hover 时自动映射。
     -- 空格 r n：按语言服务理解的符号关系重命名。
@@ -252,20 +252,18 @@ vim.api.nvim_create_autocmd("LspAttach", {
       local opts = {}
       if vim.bo[event.buf].filetype == "java" then
         -- IntelliJ 用 jar:/jrt: URI 返回依赖/JDK 类；jar: 可能被转换成带目录的 buffer 名。
-        opts.file_ignore_patterns = vim.list_extend(
-          vim.deepcopy(require("telescope.config").values.file_ignore_patterns or {}),
-          { "jar:", "jrt:" }
-        )
+        -- fzf-lua 会自动合并全局 file_ignore_patterns，这里只需补充依赖相关的模式。
+        opts.file_ignore_patterns = { "jar:", "jrt:" }
       end
-      require("telescope.builtin").lsp_dynamic_workspace_symbols(opts)
+      require("fzf-lua").lsp_live_workspace_symbols(opts)
     end, "Search project classes/symbols")
     -- 空格 Shift+o：搜索全部工作区符号，包括第三方依赖和 JDK 中的类。
     map("<leader>O", function()
-      require("telescope.builtin").lsp_dynamic_workspace_symbols()
+      require("fzf-lua").lsp_live_workspace_symbols()
     end, "Search all classes/symbols (including dependencies)")
     -- 空格 d s：搜索当前文件中的符号。
     map("<leader>ds", function()
-      require("telescope.builtin").lsp_document_symbols()
+      require("fzf-lua").lsp_document_symbols()
     end, "Search file symbols")
   end,
 })
