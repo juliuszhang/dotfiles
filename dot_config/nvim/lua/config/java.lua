@@ -33,7 +33,7 @@ function M.setup()
     -- 保留主题和手动格式化习惯；Java/Kotlin 的 <leader>F 直接调用插件格式化。
     colorscheme = false,
     single_key_select = false,
-    -- run=false 同时禁用依赖它的调试功能；当前没有 nvim-dap。Git 继续使用 Fugitive。
+    -- run=false 同时禁用依赖它的调试功能；当前没有 nvim-dap。Git 变更与逐行提交记录由 Gitsigns 提供。
     run = false,
     git = false,
   })

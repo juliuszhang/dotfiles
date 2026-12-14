@@ -60,8 +60,8 @@ vim.opt.splitright = true
 vim.opt.splitbelow = true
 vim.opt.scrolloff = 5
 vim.opt.sidescrolloff = 5
--- 始终预留左侧标记栏，避免诊断图标出现时正文左右跳动。
-vim.opt.signcolumn = "yes"
+-- 为 Git 变更和诊断各留一个标记位，避免同一行互相遮挡。
+vim.opt.signcolumn = "yes:2"
 -- :s 替换时在正文实时预览，并在下方小窗口列出所有受影响的行。
 vim.opt.inccommand = "split"
 -- 高亮光标所在行，便于在大屏或分屏间定位光标。
@@ -77,7 +77,7 @@ vim.opt.foldlevel = 99
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = vim.api.nvim_create_augroup("UserYankHighlight", { clear = true }),
   callback = function()
-    vim.hl.on_yank()
+    vim.hl.hl_op()
   end,
 })
 

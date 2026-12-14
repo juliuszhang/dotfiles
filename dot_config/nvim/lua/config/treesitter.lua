@@ -16,6 +16,9 @@ vim.api.nvim_create_autocmd("FileType", {
     "typescript",
     "typescriptreact",
     "vue",
+    "html",
+    "css",
+    "swift",
     "json",
     "mermaid",
     "markdown",
@@ -62,6 +65,7 @@ vim.api.nvim_create_user_command("TSInstallConfigured", function()
   require("nvim-treesitter").install({
     "java",
     "kotlin",
+    "swift",
     "lua",
     "javascript",
     "typescript",

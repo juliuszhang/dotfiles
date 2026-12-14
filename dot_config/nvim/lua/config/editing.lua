@@ -14,12 +14,61 @@ vim.keymap.set("i", "<CR>", function()
   end
   return require("nvim-autopairs").autopairs_cr()
 end, { expr = true, replace_keycodes = false, desc = "Accept native completion or insert paired newline" })
+-- Neovim 0.13 原生多光标。只映射普通和可视模式，插入模式仍用 Ctrl+n 选择补全。
+-- 普通模式从整词开始，手动选区始终按字面量追加。离开选区就清除标记，
+-- 内部重选时才恢复整词标记，避免匹配到完整单词后意外改变片段搜索规则。
+local mark_word = "<Cmd>let b:ctrl_n_word = 1<CR>"
+vim.api.nvim_create_autocmd("ModeChanged", {
+  group = vim.api.nvim_create_augroup("UserSelectNext", { clear = true }),
+  pattern = "v:*",
+  callback = function(event)
+    vim.b[event.buf].ctrl_n_word = nil
+  end,
+})
+vim.keymap.set("n", "<C-n>", "viw" .. mark_word, { desc = "选中当前单词" })
+vim.keymap.set("x", "<C-n>", function()
+  -- 多行和块选区使用原生 Q，逐个匹配仅用于单行字符选区。
+  if vim.fn.mode() ~= "v" or vim.fn.line("v") ~= vim.fn.line(".") then
+    return "Q"
+  end
+  local text = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."))[1]
+  if not text or text == "" then
+    return "<Ignore>"
+  end
+  -- 整词匹配避免选中更长的变量名。手动选择的片段按字面量查找。
+  local literal = vim.fn.escape(text, "\\")
+  local whole = vim.b.ctrl_n_word and vim.fn.match(text, [[^\k\+$]]) == 0
+  if whole then
+    literal = [[\<]] .. literal .. [[\>]]
+  end
+  local row, col = unpack(vim.fn.searchpos([[\C\V]] .. literal, "nW"))
+  if row == 0 then
+    return "<Ignore>"
+  end
+  -- 在选区起点放置光标，主光标前进到下一处，再由原生多光标同步选择。
+  local steps = vim.fn.strchars(text, true) - 1
+  local motion = steps > 0 and steps .. "l" or ""
+  local select_next = ("<Esc>`<1Q<Cmd>call cursor(%d,%d)<CR>v"):format(row, col) .. motion
+  return select_next .. (whole and mark_word or "")
+end, { expr = true, desc = "追加下一个匹配或为选区逐行添加光标" })
 -- 启用 Flash 跳转，但关闭其 char 模式，保留 f/F/t/T 的原有字符查找行为。
 require("flash").setup({ modes = { char = { enabled = false } } })
 -- 文件和全文搜索包含隐藏配置文件，仍遵循 .gitignore，并排除 Git 内部数据。
 -- 文件搜索的默认值已包含隐藏文件并排除 .git；全文搜索在默认 rg 参数上补充同样的规则。
 require("fzf-lua").setup({
+  -- 居中显示，宽屏左右分栏，窄屏将预览放在下方。
+  winopts = {
+    width = 0.88,
+    height = 0.82,
+    row = 0.5,
+    col = 0.5,
+    preview = { layout = "flex", horizontal = "right:52%", vertical = "down:45%", flip_columns = 110 },
+  },
+  fzf_opts = { ["--pointer"] = "❯", ["--marker"] = "●" },
+  files = { winopts = { title = " 查找文件 " } },
+  buffers = { winopts = { title = " 打开的文件 " } },
   grep = {
+    winopts = { title = " 搜索文本 " },
     hidden = true,
     rg_opts = '--column --line-number --no-heading --color=always --smart-case --max-columns=4096 -g "!.git" -e',
   },
@@ -52,33 +101,29 @@ vim.keymap.set("n", "<leader>ff", function()
 end, { desc = "Find project files" })
 -- 大写 F/G 保留按当前工作目录搜索的入口，便于临时跨项目查找。
 vim.keymap.set("n", "<leader>fF", "<cmd>FzfLua files<cr>", { desc = "Find files in working directory" })
--- 空格 a：切换当前 tabpage 的 Git blame，查看每行对应的提交归属。
+-- Git 标记仅在关联的文件中启用快捷键，不占用原生差异跳转键。
+require("gitsigns").setup({
+  preview_config = { border = "rounded" },
+  on_attach = function(buf)
+    local gs = require("gitsigns")
+    vim.keymap.set("n", "<leader>hp", gs.preview_hunk, { buffer = buf, desc = "预览当前 Git 改动" })
+    vim.keymap.set("n", "<leader>hb", gs.blame_line, { buffer = buf, desc = "查看当前行提交" })
+  end,
+})
+-- 空格 a：在当前标签页开关逐行提交记录。关闭窗口时由 Gitsigns 恢复滚动和折叠。
 vim.keymap.set("n", "<leader>a", function()
-  -- 记住操作前所在窗口，关闭 blame 后尽量返回这里。
-  local original_win = vim.api.nvim_get_current_win()
-  -- 只遍历当前 tabpage（窗口布局页）里的窗口。
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    -- 发现已打开的 Fugitive blame 窗口时，切换过去执行关闭。
-    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "fugitiveblame" then
-      vim.api.nvim_set_current_win(win)
-      -- Use Fugitive's own close action to restore the source window.
-      -- 使用 Fugitive 自己的 gq 关闭动作，以恢复源码窗口。
-      vim.cmd.normal("gq")
-      -- 原窗口仍存在才切回，避免访问被关闭的窗口。
-      if vim.api.nvim_win_is_valid(original_win) then
-        vim.api.nvim_set_current_win(original_win)
-      end
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "gitsigns-blame" then
+      vim.api.nvim_win_close(win, false)
       return
     end
   end
-  -- 没有打开 blame 时，先检查当前文件是否属于 Git 仓库。
-  if vim.fn.FugitiveGitDir() == "" then
-    vim.notify("Current file is not in a Git repository", vim.log.levels.WARN)
+  if not vim.b.gitsigns_status_dict then
+    vim.notify("当前文件暂无可用的 Git 记录。", vim.log.levels.INFO)
     return
   end
-  -- 调用 Fugitive 展示当前文件的逐行提交信息。
-  vim.cmd("Git blame")
-end, { desc = "Toggle Git annotate (blame)" })
+  require("gitsigns").blame()
+end, { desc = "开关 Git 逐行提交记录" })
 -- 空格 f g：按内容搜索项目文本，live_grep 通常调用外部 rg（ripgrep）。
 vim.keymap.set("n", "<leader>fg", function()
   require("fzf-lua").live_grep({ cwd = search_root() })

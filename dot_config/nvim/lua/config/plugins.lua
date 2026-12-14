@@ -3,7 +3,6 @@
 -- src 是插件仓库；name 可覆盖本地名称；version 指定版本范围或分支。
 -- 这里只负责加载与少量加载前设置，具体功能在 ui/lsp/editing/treesitter 等模块配置。
 
--- Native Neovim 0.12 plugin management: :lua vim.pack.update()
 -- 监听插件变更；仅在 nvim-treesitter 被更新后更新其解析器。
 vim.api.nvim_create_autocmd("PackChanged", {
   -- 使用独立事件组，重新执行此段时先清除旧监听。
@@ -21,20 +20,18 @@ vim.api.nvim_create_autocmd("PackChanged", {
 vim.pack.add({
   -- Catppuccin：配色主题，本地名称设为 catppuccin；在 ui.lua 中选择 mocha。
   { src = "https://github.com/catppuccin/nvim", name = "catppuccin" },
-  -- vim-abolish：单词变体替换、大小写和命名风格转换。
-  { src = "https://github.com/tpope/vim-abolish" },
   -- nvim-web-devicons：文件类型图标，供状态栏、文件标签等组件使用。
   { src = "https://github.com/nvim-tree/nvim-web-devicons" },
   -- lualine：底部状态栏，显示模式、分支、诊断、文件信息等。
   { src = "https://github.com/nvim-lualine/lualine.nvim" },
   -- bufferline：顶部文件标签栏；版本限制在 4.x 系列。
   { src = "https://github.com/akinsho/bufferline.nvim", version = vim.version.range("4.x") },
-  -- NERDTree：侧边文件树，相关设置和快捷键在 ui.lua。
-  { src = "https://github.com/preservim/nerdtree" },
-  -- vim-devicons：给 NERDTree 中的文件和目录加图标；必须在 NERDTree 之后加载。
-  { src = "https://github.com/ryanoasis/vim-devicons" },
-  -- Fugitive：Git 集成；editing.lua 使用它切换 Git blame。
-  { src = "https://github.com/tpope/vim-fugitive" },
+  -- nvim-tree：侧边文件树，复用 nvim-web-devicons，相关设置和快捷键在 ui.lua。
+  { src = "https://github.com/nvim-tree/nvim-tree.lua" },
+  -- 缩进引导线和 Tree-sitter 作用域高亮。
+  { src = "https://github.com/lukas-reineke/indent-blankline.nvim" },
+  -- Git 行级变更、逐行提交记录和状态栏统计。
+  { src = "https://github.com/lewis6991/gitsigns.nvim" },
   -- fzf-lua：在浮窗中调用 fzf 搜索文件、文本、符号等；需要系统安装 fzf 和 rg。
   { src = "https://github.com/ibhagwan/fzf-lua" },
   -- nvim-treesitter：管理语法解析器，这里跟踪 main 分支。
@@ -45,8 +42,6 @@ vim.pack.add({
   { src = "https://github.com/kylechui/nvim-surround", version = vim.version.range("4.x") },
   -- nvim-autopairs：输入左括号、引号时自动补齐配对符号。
   { src = "https://github.com/windwp/nvim-autopairs" },
-  -- vim-visual-multi：多光标编辑，普通/可视模式 Ctrl+n 使用插件默认映射。
-  { src = "https://github.com/mg979/vim-visual-multi" },
   -- Flash：给匹配位置加跳转标签，在 editing.lua 定义搜索和按行跳转。
   { src = "https://github.com/folke/flash.nvim", version = vim.version.range("*") },
   -- Mason：安装和管理语言服务器等外部工具；不会仅凭此行自动安装所有服务器。

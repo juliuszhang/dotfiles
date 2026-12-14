@@ -1,5 +1,7 @@
+# 登录时补充 Homebrew 的环境和系统搜索目录，保留启动时的项目优先级。
+typeset -U path fpath
 [[ ! -x /opt/homebrew/bin/brew ]] || eval "$(/opt/homebrew/bin/brew shellenv zsh)"
-
-# 登录 shell 中 /etc/zprofile 的 path_helper 会把系统目录排到前面，恢复 JDK 和 ~/.local/bin 优先
-[[ ! -x "$JAVA_HOME/bin/java" ]] || path=("$JAVA_HOME/bin" $path)
-[[ ! -d "$HOME/.local/bin" ]] || path=("$HOME/.local/bin" $path)
+if (( ${+_zsh_path_before_helper} )); then
+  path=("${_zsh_path_before_helper[@]}" "${path[@]}")
+  unset _zsh_path_before_helper
+fi

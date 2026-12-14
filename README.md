@@ -18,19 +18,25 @@ Neovim 插件缓存、shell 历史、日志、备份和本机密钥不在管理�
 安装 Homebrew 后，安装配置用到的工具：
 
 ```sh
-brew install chezmoi gitleaks gh neovim ripgrep starship fzf eza bat \
+brew install chezmoi gitleaks gh neovim tree-sitter-cli node ripgrep starship fzf eza bat \
   zsh-autosuggestions zsh-syntax-highlighting openjdk@25 maven
-brew install --cask ghostty font-jetbrains-mono-nerd-font
+brew install --cask font-maple-mono-nf-cn
+# 需要旧版 JDK 时执行 brew install openjdk@17
 ```
 
-Neovim 需要 0.12+，若 Homebrew 的版本不足，请安装符合要求的版本。Ghostty 配置使用 macOS Liquid Glass 效果，需要支持该选项的系统与 Ghostty 版本。当前 Zsh 配置使用 Apple Silicon Homebrew 的 `/opt/homebrew` 路径。
+Neovim 需要 0.13+，若 Homebrew 的版本不足，请安装符合要求的版本。Ghostty 配置使用 macOS Liquid Glass 效果，需要支持该选项的系统与 Ghostty 版本。当前 Zsh 配置使用 Apple Silicon Homebrew 的 `/opt/homebrew` 路径。
 
-仓库为私有，先完成 GitHub 登录，再初始化：
+日常使用 Rex，Ghostty 配置留作可选项。Starship 双行提示符采用 Catppuccin Mocha 配色，终端字体请选 Nerd Font。
+Zsh 使用 Emacs 键位，`Ctrl+r` 搜历史、`Ctrl+t` 选文件、`Ctrl+g` 编辑命令行。更新后建议执行 `exec zsh -l` 重新加载。
+已激活的项目工具路径优先于 Homebrew，有效的 `JAVA_HOME` 优先于默认 JDK 25。
+用 `jdk17`、`jdk25` 或 `jdklts` 切换当前终端的 JDK。
+
+以下命令使用当前 GitHub 账号下的私有 `dotfiles` 仓库。
 
 ```sh
 gh auth login
 gh auth setup-git
-chezmoi init https://github.com/juliuszhang/dotfiles.git
+chezmoi init "https://github.com/$(gh api user --jq .login)/dotfiles.git"
 git -C "$(chezmoi source-path)" config core.hooksPath .githooks
 chezmoi diff
 chezmoi apply

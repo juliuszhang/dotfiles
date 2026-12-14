@@ -5,14 +5,14 @@
 
 ## 环境
 
-- Neovim 0.12+、Git。
+- Neovim 0.13+、Git。原生多光标和 IntelliJ 异步格式化依赖 0.13。
 - `fzf` 和 `ripgrep` 用于文件、全文和符号搜索（`brew install fzf ripgrep`）。
-- 本机 JDK 使用 Homebrew 安装，通过 zsh 的 `jdk25` alias 切换；`jdklts` 切回 JDK 25 LTS。
-- 默认使用 JDK 25（在 `~/.zshenv` 设置，脚本和 `zsh -c` 中同样生效）；Maven 使用 `JAVA_HOME` 指定的 JDK，`mvn -version` 可检查当前版本。
+- 本机 JDK 使用 Homebrew 安装，通过 zsh 的 `jdk17` / `jdk25` 切换；`jdklts` 切回 JDK 25 LTS。
+- 继承有效的 `JAVA_HOME`，否则由 `~/.zshenv` 默认选择 JDK 25；Maven 使用 `JAVA_HOME` 指定的 JDK，`mvn -version` 可检查当前版本。
 - IntelliJ 语言服务自动下载官方服务器包，使用包内 JBR。项目分析优先使用项目指定 JDK；未指定时采用有效的 `JAVA_HOME`，否则尝试 Homebrew JDK 25。
 - Maven 项目需要可用的 `mvn`（可通过 `brew install maven` 安装）或项目提供的 Maven Wrapper；只有服务器自带 JBR 并不足以完成 Maven 导入。用 `mvn -version` 检查其运行 JDK 与项目要求一致。
 - 使用图标时建议选择 Nerd Font 终端字体。
-- Tree-sitter 解析器安装需要对应的编译工具和插件要求的构建依赖。
+- Tree-sitter 解析器依赖编译工具、`tree-sitter` CLI 和 Node.js。安装 Swift 解析器时插件会调用 CLI 生成源码。
 
 ## 安装
 
@@ -38,6 +38,7 @@ Mason 将可执行文件加入 PATH，配置仅启用命令已可用的服务器
 | `lua/config/ui.lua` | 主题、状态栏、标签、文件树 |
 | `lua/config/editing.lua` | 编辑、搜索、跳转快捷键 |
 | `lua/config/lsp.lua` | LSP 默认配置定制与启用、原生补全、诊断、语言服务快捷键 |
+| `lua/config/format.lua` | Conform 和 IntelliJ 异步格式化，编辑后丢弃过期响应 |
 | `lua/config/java.lua` | IntelliJ LSP 原生能力与项目 JDK |
 | `ftplugin/java.lua` | Java 缩进 |
 | `lua/config/treesitter.lua` | 语法高亮和解析器安装命令 |
@@ -57,7 +58,7 @@ Mason 将可执行文件加入 PATH，配置仅启用命令已可用的服务器
 - `grr` 统一使用 fzf-lua 查找引用，关闭 IntelliJ 的默认引用映射；`<leader>F` 直接使用 IntelliJ 格式化。`<leader>o/O` 使用 fzf-lua，以保留项目符号/全部符号两种搜索范围。
 - `keymaps=false` 保留自定义 Leader 布局，避免 `<leader>ws` 与 `<leader>w` 的前缀冲突。回车统一在 `editing.lua` 中处理：已选中候选时确认，否则照常换行并保留 autopairs 的括号内换行。插件自动补全及参数提示保持开启。
 - Java/Kotlin 服务连接后使用 LSP 折叠，其他语言以及服务不可用时保留 Tree-sitter；Tree-sitter 继续提供语法高亮和缩进。切换文件、分屏或后台连接时按窗口同步折叠来源。
-- Conform 保留用于其他语言的 stylua/prettierd；fzf-lua 负责文件、全文、符号搜索和代码操作选择菜单；Fugitive 保留现有 blame，插件 Git 面板不能等价替代它。Catppuccin 和其他编辑/UI 插件保留。没有 nvim-dap，运行/调试功能仍关闭。
+- Conform 保留用于其他语言的 stylua/prettierd；fzf-lua 负责文件、全文、符号搜索和代码操作选择菜单；Gitsigns 显示行级改动和提交记录。Catppuccin 和其他编辑/UI 插件保留。没有 nvim-dap，运行/调试功能仍关闭。
 - `<leader>i` 使用标准 `source.organizeImports` 代码操作；`<leader>o` 过滤 `jar:` / `jrt:` 依赖符号，`<leader>O` 保留全部符号。没有构建文件或 Git 根目录的独立 Java 文件可能无法自动启动此服务。
 
 用 `:checkhealth vim.lsp` 检查配置状态，或用 `:lua =vim.lsp.get_clients({ bufnr = 0 })` 查看当前文件连接的服务。
@@ -68,6 +69,15 @@ Leader 为 **空格**，以下大写字母需要 Shift。
 
 | 快捷键 | 功能 |
 | --- | --- |
+| `<leader>e` / `<leader>l` | 开关 nvim-tree 文件树 / 定位当前文件 |
+| 文件树内 `g?` / `H` / `I` | 查看快捷键 / 切换点文件显示 / 切换 Git 忽略文件显示 |
+| 文件树内 `<leader>fc` | 在当前树根查找文件，回车定位到文件树中的结果 |
+| `<leader>hp` / `<leader>hb` | 预览当前 Git 改动 / 查看当前行提交 |
+| `<leader>a` | 开关 Gitsigns 逐行提交记录 |
+| 普通模式 `Ctrl+n` | 选中当前单词，继续按可向下逐个追加同名单词，到文件末尾停止 |
+| 可视模式 `Ctrl+n` | 手动单行字符选区始终按字面量追加下一个匹配，多行或块选区调用原生 `Q` |
+| `Q` / `zq*gv` | 切换当前位置的光标 / 同时选中当前单词的全部匹配 |
+| 普通模式 `Ctrl+l` / `gQ` | 清除 / 恢复多光标 |
 | `<leader>ff` | 搜索当前文件所在项目的文件，包含隐藏文件 |
 | `<leader>fg` | 搜索当前文件所在项目的文本，包含隐藏文件 |
 | `<leader>fF` / `<leader>fG` | 按当前工作目录搜索文件 / 文本 |
@@ -102,26 +112,22 @@ Java/Kotlin 由 IntelliJ 自动触发标识符补全和参数提示；Lua/JS/TS/
 Tree-sitter 负责缩进；折叠优先使用已连接的 IntelliJ 服务，其余使用 Tree-sitter：`zM` 全部折叠、`za` 切换当前、`zR` 全部展开，打开文件时默认展开。
 当前插件不依赖 Python/Ruby/Perl/Node 外部接口，因此关闭对应 provider。
 
-## tmux 配合
+## Rex 与终端
 
-配置位于 `~/.tmux.conf`，Prefix 保持为 `Ctrl-a`。
+Rex 的窗口和窗格属于终端。Neovim 内仍用 `<leader>s` / `<leader>v` 分屏、`Ctrl+w` 后接 `h/j/k/l` 移动。
 
-| 按键 | 功能 |
+| 在 Rex 的 zsh 中执行 | 效果 |
 | --- | --- |
-| Prefix `-` / `\|` | 上下 / 左右分屏，继承当前目录 |
-| Prefix `c` | 在当前窗格目录新建窗口 |
-| Prefix `h/j/k/l` | 切换窗格，切换后输入立即交给应用 |
-| Prefix `H/J/K/L` | 调整窗格大小，可连续按 |
-| Prefix `[`，然后 `v`、`y` | 进入 vi 复制模式、选择、复制到 macOS 剪贴板 |
-| Prefix `r` | 重载 tmux 配置 |
+| `rex window new` | 创建新标签页 |
+| `rex split --split=right` / `rex split --split=below` | 向右或向下创建终端窗格 |
+| `rex keymap` | 查看 Rex 自定义按键 |
+| `Ctrl+x Ctrl+e` / `Ctrl+g` | 用 Neovim 编辑命令行，保存退出后返回 zsh |
 
-支持鼠标选择窗格、拖动边框和滚轮回看；复制模式下 Enter 或鼠标拖选结束也会复制。
-Ghostty 真彩色与焦点事件会传递给 Neovim，保留扩展按键协议，历史容量为每窗格 50000 行。
-窗口和窗格从 1 开始编号，关闭窗口后自动重新编号；开启 OSC 52，程序（包括 SSH 中的 Neovim）可写入系统剪贴板。
-状态栏使用 Catppuccin Mocha 配色（与 Neovim 主题一致，无需插件）；按下 Prefix 后左侧会话名由紫色变为红色。
-终端类型和历史容量对新建窗格生效；Neovim 配置在重新启动编辑器后生效。
+修改 Neovim 配置后，保存当前工作并重新打开编辑器。终端需要支持真彩色，图标需要 Nerd Font。
 
 ## 更新记录
+
+- 2026-12-14：使用 Neovim 0.13 原生多光标、nvim-tree 和 Gitsigns，启用缩进引导线，补齐 Kotlin、Vue、HTML、CSS 与 Swift 解析器。
 
 - 2026-12-06：用 fzf-lua 替换 Telescope 和 plenary，快捷键保持不变；代码操作选择菜单也改用 fzf-lua 浮窗。
 - 2026-10-29：归档不再加载的 Mermaid 片段，删除重复的多光标映射、空 Tree-sitter 初始化和内置/插件默认设置；K 使用 Neovim 原生悬浮文档映射。
@@ -131,5 +137,3 @@ Ghostty 真彩色与焦点事件会传递给 Neovim，保留扩展按键协议�
 - 2026-10-09：补充 Tree-sitter 缩进/折叠、常用选项、复制高亮，关闭外部插件接口，Java 缩进移入 `ftplugin/java.lua`；tmux RGB 设置改为不写死下标并增加 `xterm-256color`。
 - 2026-10-29：用 IntelliJ LSP 替换 JDT LS；随后移除 Blink/friendly-snippets，启用插件原生补全、参数提示、引用、折叠和文件模板，保留自定义快捷键。
 - 2026-10-18：引入 `nvim-lspconfig`，复用语言服务器默认配置和 Vue 请求转发，保留 Lua/TS 项目识别及 Java 集成；补充 Vue 的 TS 依赖检查。
-
-修改前建议先备份 `~/.tmux.conf` 与 `~/.config/nvim/`，恢复时退出 Neovim 后复制回原位并重载 tmux 配置。

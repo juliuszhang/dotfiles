@@ -4,7 +4,7 @@ _use_jdk() {
   local brew_prefix="${HOMEBREW_PREFIX:-/opt/homebrew}"
   local java_home
   case "$version" in
-    25) java_home="$brew_prefix/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home" ;;
+    17|25) java_home="$brew_prefix/opt/openjdk@$version/libexec/openjdk.jdk/Contents/Home" ;;
     *) print -u2 "未配置 JDK $version。"; return 1 ;;
   esac
 
@@ -31,6 +31,7 @@ _use_jdk() {
   rehash
 }
 
+alias jdk17='_use_jdk 17'
 alias jdk25='_use_jdk 25'
 alias jdklts='_use_jdk 25'
 

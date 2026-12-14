@@ -38,14 +38,8 @@ require("conform").setup({
   },
   default_format_opts = { lsp_format = "fallback" },
 })
--- 空格 Shift+f：格式化当前 buffer。
-vim.keymap.set("n", "<leader>F", function()
-  if #vim.lsp.get_clients({ bufnr = 0, name = "intellij" }) > 0 then
-    require("intellij-lsp.editor").format()
-  else
-    require("conform").format()
-  end
-end, { desc = "Format current buffer" })
+-- 手动异步格式化，继续输入会丢弃旧结果。需要落盘时在格式化完成后执行 :w。
+vim.keymap.set("n", "<leader>F", require("config.format"), { desc = "Format current buffer asynchronously" })
 -- 空格 f d：用 fzf-lua 搜索所有已打开文件的诊断。
 vim.keymap.set("n", "<leader>fd", function()
   require("fzf-lua").diagnostics_workspace()
@@ -54,7 +48,7 @@ end, { desc = "Search diagnostics" })
 -- 初始化外部工具管理器，可用 :Mason 打开界面；此处不自动安装服务器。
 require("mason").setup({})
 -- 原生补全菜单：显示单项候选、模糊匹配和文档；不自动选中候选，确认前不插入候选文字。
-vim.opt.completeopt = { "menu", "menuone", "popup", "fuzzy", "noinsert", "noselect" }
+vim.opt.completeopt = { "menu", "menuone", "popup", "fuzzy", "noselect" }
 -- Java/Kotlin 的补全由 IntelliJ 插件管理；其他服务器使用 Neovim 内置补全。
 vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("UserNativeCompletion", { clear = true }),
@@ -133,7 +127,7 @@ vim.lsp.config("lua_ls", {
       -- 把 Neovim 自带运行时、libuv（vim.uv）类型和已加载插件的 lua 目录加入分析库，
       -- 使 require("fzf-lua") 等插件 API 也有补全、跳转和类型检查。
       local library = { vim.env.VIMRUNTIME, "${3rd}/luv/library" }
-      for _, plugin in ipairs(vim.pack.get()) do
+      for _, plugin in ipairs(vim.pack.get(nil, { info = false })) do
         if plugin.active and vim.uv.fs_stat(plugin.path .. "/lua") then
           library[#library + 1] = plugin.path .. "/lua"
         end
@@ -211,8 +205,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(event)
     -- 局部辅助函数：统一创建普通模式映射，并把说明写入 desc。
     local function map(key, action, description)
-      -- buffer = event.buf 把快捷键限制在此次连接到语言服务的文件内。
-      vim.keymap.set("n", key, action, { buffer = event.buf, desc = description })
+      -- buf = event.buf 把快捷键限制在此次连接到语言服务的文件内。
+      vim.keymap.set("n", key, action, { buf = event.buf, desc = description })
     end
     -- gd：查找/跳转到定义；只有一个结果时直接跳转，多个结果由 fzf-lua 展示。
     map("gd", function()
